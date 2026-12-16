@@ -1,0 +1,11 @@
+# Secrets: never commit real credentials
+.env
+
+# Local tooling and generated scratch files
+.freebuff/
+backups/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.log
