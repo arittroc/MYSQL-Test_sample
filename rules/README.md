@@ -22,7 +22,8 @@ This folder is the single source of truth for this repository.
 | 6 | `05-plan.md` | Phases, MUST/SHOULD/COULD checkboxes, backlog |
 | 7 | `06-status.md` | Live status, evidence, row counts, HANDOFF |
 | 8 | `07-decisions.md` | ADR log: why each choice was made |
-| 9 | `08-client-requirements.md` | Only exists when the client sends her designs |
+| 9 | `08-client-requirements.md` | Only exists when the Client sends designs |
+| 10 | `09-bmad-process.md` | Installed BMad version, personas, workflows, outputs and process rules |
 
 ## Run everything (short form)
 
