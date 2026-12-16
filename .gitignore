@@ -4,6 +4,7 @@
 # Local tooling and generated scratch files
 .freebuff/
 backups/
+db/seed/build/
 node_modules/
 __pycache__/
 *.pyc

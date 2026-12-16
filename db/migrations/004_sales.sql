@@ -11,6 +11,9 @@ CREATE TABLE orders (
   customer_id BIGINT UNSIGNED NOT NULL,
   sales_rep_id BIGINT UNSIGNED NULL,
   status_id BIGINT UNSIGNED NOT NULL,
+  -- The order is fulfilled from one warehouse; stored so cancellation restores stock
+  -- to the same warehouse and reports can split sales by warehouse.
+  warehouse_id BIGINT UNSIGNED NOT NULL,
   shipping_address_id BIGINT UNSIGNED NULL,
   order_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   required_date DATE NULL,
@@ -23,7 +26,10 @@ CREATE TABLE orders (
   KEY idx_orders_customer_id (customer_id),
   KEY idx_orders_sales_rep_id (sales_rep_id),
   KEY idx_orders_status_id (status_id),
+  KEY idx_orders_warehouse_id (warehouse_id),
   KEY idx_orders_shipping_address_id (shipping_address_id),
+  CONSTRAINT fk_orders_warehouse FOREIGN KEY (warehouse_id)
+    REFERENCES warehouses (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id)
     REFERENCES customers (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT fk_orders_sales_rep FOREIGN KEY (sales_rep_id)
