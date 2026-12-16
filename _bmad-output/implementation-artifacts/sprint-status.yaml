@@ -1,0 +1,74 @@
+# Sprint status file. Maintained by the AI agent (BMad personas) under Arittro Chowdhury's direction.
+# Status values: backlog | in-progress | done | blocked | deferred.
+# Actual timestamps come from git log at sprint end; do not invent dates.
+project: Northline Trading MySQL sample database
+updated: "2026-12-16"
+timebox: one working session per sprint
+
+sprints:
+  - id: 1
+    goal: "Integrity gaps and baseline verification (migrations 010, 011, new tests, restore count)"
+    status: planned
+    started_at: null
+    ended_at: null
+    exit_criteria:
+      - "010 and 011 up/down tested on real MySQL 8.4.8"
+      - "test_06_story_integrity.sql added; full suite passes"
+      - "test.sh expects 5 triggers"
+      - "data dictionary regenerated; rules updated"
+  - id: 2
+    goal: "Verify baseline MUST areas (master data, inventory, orders, audit, security, reporting, indexes)"
+    status: planned
+    started_at: null
+    ended_at: null
+    exit_criteria:
+      - "drift query matches rules/03-architecture.md"
+      - "permissions, queries, views, 008 rollback and performance evidence verified or referenced"
+      - "TEA trace artifact written"
+      - "full suite passes; rules updated"
+  - id: 3
+    goal: "Handover package: traceability matrix, evidence log, diagrams, client report and slide outline"
+    status: planned
+    started_at: null
+    ended_at: null
+    exit_criteria:
+      - "docs/client-report complete (report, 30-slide outline, evidence, matrix, assets)"
+      - "traceability matrix verified against information_schema"
+      - "README and rules match real numbers"
+      - "full suite passes; final verification report delivered"
+
+stories:
+  E01-S1: {epic: E01, title: "Docker Compose MySQL 8.4 on loopback", status: backlog, sprint: 2}
+  E01-S2: {epic: E01, title: "Migration runner with up/down and tracking", status: backlog, sprint: 1}
+  E01-S3: {epic: E01, title: "Env secrets template and local-host guard", status: backlog, sprint: 2}
+  E01-S4: {epic: E01, title: "CI workflow file", status: backlog, sprint: 2}
+  E02-S1: {epic: E02, title: "Customers and addresses", status: backlog, sprint: 2}
+  E02-S2: {epic: E02, title: "Catalogue, suppliers and sourcing links", status: backlog, sprint: 2}
+  E02-S3: {epic: E02, title: "People, lookups and code sequences", status: backlog, sprint: 2}
+  E02-S4: {epic: E02, title: "Catalogue state rule (discontinued implies inactive)", status: backlog, sprint: 1}
+  E03-S1: {epic: E03, title: "Warehouses and inventory", status: backlog, sprint: 2}
+  E03-S2: {epic: E03, title: "Negative-stock trigger", status: backlog, sprint: 2}
+  E03-S3: {epic: E03, title: "Low-stock view and reorder query", status: backlog, sprint: 2}
+  E04-S1: {epic: E04, title: "Orders, order items and payments", status: backlog, sprint: 2}
+  E04-S2: {epic: E04, title: "Atomic order placement (sp_place_order)", status: backlog, sprint: 2}
+  E04-S3: {epic: E04, title: "Atomic order cancellation (sp_cancel_order)", status: backlog, sprint: 2}
+  E04-S4: {epic: E04, title: "Order lifecycle integrity (migration 010)", status: backlog, sprint: 1}
+  E05-S1: {epic: E05, title: "Price history trigger", status: backlog, sprint: 2}
+  E05-S2: {epic: E05, title: "Order status audit trigger", status: backlog, sprint: 2}
+  E05-S3: {epic: E05, title: "Seed integrity assertions (including cancelled_at)", status: backlog, sprint: 1}
+  E05-S4: {epic: E05, title: "Story integrity tests for new rules", status: backlog, sprint: 1}
+  E06-S1: {epic: E06, title: "Roles and grants migration", status: backlog, sprint: 2}
+  E06-S2: {epic: E06, title: "Accounts, passwords and definer views", status: backlog, sprint: 2}
+  E06-S3: {epic: E06, title: "Permission denial tests", status: backlog, sprint: 2}
+  E07-S1: {epic: E07, title: "Six reporting views", status: backlog, sprint: 2}
+  E07-S2: {epic: E07, title: "Loyalty points migration and rollback", status: backlog, sprint: 2}
+  E07-S3: {epic: E07, title: "Twelve analytical queries", status: backlog, sprint: 2}
+  E07-S4: {epic: E07, title: "Data dictionary and ER diagram", status: backlog, sprint: 2}
+  E08-S1: {epic: E08, title: "Large seed profile", status: backlog, sprint: 2}
+  E08-S2: {epic: E08, title: "Indexes migration 007", status: backlog, sprint: 2}
+  E08-S3: {epic: E08, title: "Real EXPLAIN ANALYZE before/after evidence", status: backlog, sprint: 2}
+  E09-S1: {epic: E09, title: "Deterministic seed generator", status: backlog, sprint: 3}
+  E09-S2: {epic: E09, title: "Backup and restore with restore test", status: backlog, sprint: 1}
+  E09-S3: {epic: E09, title: "SQL test runner", status: backlog, sprint: 1}
+  E09-S4: {epic: E09, title: "README, rules and comparison notes", status: backlog, sprint: 3}
+  E09-S5: {epic: E09, title: "Client report package", status: backlog, sprint: 3}
