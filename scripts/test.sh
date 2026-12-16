@@ -215,7 +215,7 @@ if [ -n "$backup_file" ] && "$ROOT_DIR/scripts/restore.sh" "$backup_file" --targ
   record "restored dump keeps both stored procedures" "$([ "$procs_src" = "$procs_dst" ] && [ "$procs_src" = "2" ] && echo 1 || echo 0)" "source=$procs_src restored=$procs_dst"
   trg_src="$(mysql_root "$MYSQL_DATABASE" -N -B -e "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$MYSQL_DATABASE'")"
   trg_dst="$(mysql_root bmad_restore_test -N -B -e "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='bmad_restore_test'")"
-  record "restored dump keeps all 3 triggers" "$([ "$trg_src" = "$trg_dst" ] && [ "$trg_src" = "3" ] && echo 1 || echo 0)" "source=$trg_src restored=$trg_dst"
+  record "restored dump keeps all 5 triggers" "$([ "$trg_src" = "$trg_dst" ] && [ "$trg_src" = "5" ] && echo 1 || echo 0)" "source=$trg_src restored=$trg_dst"
 else
   record "restore.sh restores the dump into bmad_restore_test" 0 "restore failed"
 fi

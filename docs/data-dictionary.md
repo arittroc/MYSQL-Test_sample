@@ -5,21 +5,23 @@ regenerate after any migration with `./scripts/generate_data_dictionary.sh`.
 
 - Database: `bmad_trading` (MySQL 8.4 LTS, InnoDB, utf8mb4)
 - Generated: 2026-12-16
-- Base tables: 20; views: 6; routines: 2; triggers: 3
+- Base tables: 20; views: 6; routines: 2; triggers: 5
 
 ## Migration history
 
 | Version | Migration | Applied at (server time) |
 |---|---|---|
-| 001 | `001_foundation.sql` | 2026-12-16 15:31:26 |
-| 002 | `002_customers.sql` | 2026-12-16 15:31:26 |
-| 003 | `003_catalog_inventory.sql` | 2026-12-16 15:31:27 |
-| 004 | `004_sales.sql` | 2026-12-16 15:31:27 |
-| 005 | `005_audit.sql` | 2026-12-16 15:31:28 |
-| 006 | `006_programmability.sql` | 2026-12-16 15:31:28 |
-| 007 | `007_performance_indexes.sql` | 2026-12-16 15:31:29 |
-| 008 | `008_customer_loyalty_points.sql` | 2026-12-16 16:02:10 |
-| 009 | `009_access_control.sql` | 2026-12-16 15:31:30 |
+| 001 | `001_foundation.sql` | 2026-12-16 16:02:59 |
+| 002 | `002_customers.sql` | 2026-12-16 16:03:00 |
+| 003 | `003_catalog_inventory.sql` | 2026-12-16 16:03:00 |
+| 004 | `004_sales.sql` | 2026-12-16 16:03:01 |
+| 005 | `005_audit.sql` | 2026-12-16 16:03:01 |
+| 006 | `006_programmability.sql` | 2026-12-16 16:03:02 |
+| 007 | `007_performance_indexes.sql` | 2026-12-16 16:03:02 |
+| 008 | `008_customer_loyalty_points.sql` | 2026-12-16 16:20:04 |
+| 009 | `009_access_control.sql` | 2026-12-16 16:03:03 |
+| 010 | `010_order_lifecycle_integrity.sql` | 2026-12-16 16:20:37 |
+| 011 | `011_catalogue_state_integrity.sql` | 2026-12-16 16:20:33 |
 
 ## Tables
 
@@ -258,6 +260,7 @@ Constraints and indexes:
 - FOREIGN KEY `fk_orders_shipping_address` `shipping_address_id`
 - FOREIGN KEY `fk_orders_status` `status_id`
 - FOREIGN KEY `fk_orders_warehouse` `warehouse_id`
+- CHECK `chk_orders_required_date` `((`required_date` is null) or (`required_date` >= cast(`order_date` as date)))`
 - INDEX `idx_orders_customer_date` (`customer_id, order_date`)
 - INDEX `idx_orders_sales_rep_id` (`sales_rep_id`)
 - INDEX `idx_orders_shipping_address_id` (`shipping_address_id`)
@@ -421,6 +424,7 @@ Constraints and indexes:
 - UNIQUE `uq_products_sku` `sku`
 - FOREIGN KEY `fk_products_category` `category_id`
 - CHECK `chk_products_cost_price` `(`cost_price` >= 0)`
+- CHECK `chk_products_discontinued_inactive` `((`discontinued_at` is null) or (`is_active` = 0))`
 - CHECK `chk_products_is_active` `(`is_active` in (0,1))`
 - CHECK `chk_products_unit_price` `(`unit_price` >= 0)`
 - INDEX `idx_products_category_id` (`category_id`)
@@ -506,4 +510,6 @@ Constraints and indexes:
 |---|---|---|---|
 | `trg_inventory_block_negative` | `inventory` | BEFORE | UPDATE |
 | `trg_orders_audit_status` | `orders` | AFTER | UPDATE |
+| `trg_orders_cancelled_at_bi` | `orders` | BEFORE | INSERT |
+| `trg_orders_cancelled_at_bu` | `orders` | BEFORE | UPDATE |
 | `trg_products_price_history` | `products` | AFTER | UPDATE |
