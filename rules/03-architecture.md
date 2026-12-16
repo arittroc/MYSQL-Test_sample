@@ -1,6 +1,6 @@
 # 03 — Architecture
 
-> **State: PLANNED at Phase 0.** No table, view, procedure or trigger below exists yet. This file is updated at the end of every phase to match the real database. `06-status.md` holds the live status and evidence.
+> **State: implemented and verified on real MySQL 8.4.8 on 2026-12-16.** The objects below match `information_schema` in the running database (see `06-status.md` for the drift-check query and output). `06-status.md` holds the live status and evidence. Docker Compose and the GitHub Actions workflow are delivered files but were not executed on the build machine (no Docker/WSL2); see `06-status.md`.
 
 ## 1. System overview
 
@@ -77,7 +77,7 @@ Conventions: `snake_case`, surrogate `BIGINT UNSIGNED AUTO_INCREMENT` PK `id`, n
 
 | Table | Purpose | Key rules |
 |---|---|---|
-| `orders` | Order header | `order_number` UNIQUE, FK customer/sales rep/status/address, totals NOT stored (computed from `order_items`), `cancelled_at` |
+| `orders` | Order header | `order_number` UNIQUE, FK customer/sales rep/status/warehouse/shipping address, totals NOT stored (computed from `order_items`), `cancelled_at`; `warehouse_id` records the fulfilling warehouse so cancellation restores stock in the right place |
 | `order_items` | Order lines | FK `order_id` ON DELETE CASCADE, UNIQUE (`order_id`, `product_id`), `quantity > 0 CHECK`, `unit_price >= 0 CHECK`, `discount_percent` 0–100, `line_total` generated STORED column = `ROUND(quantity * unit_price * (1 - discount_percent/100), 2)` |
 | `payments` | Payments against orders | `amount CHECK > 0`, FKs to lookup tables, `reference` UNIQUE |
 
@@ -109,6 +109,7 @@ Conventions: `snake_case`, surrogate `BIGINT UNSIGNED AUTO_INCREMENT` PK `id`, n
 | employees | orders (sales rep) | 1 : N (optional) | SET NULL / RESTRICT |
 | customers | customer_addresses | 1 : N | CASCADE / RESTRICT |
 | customers | orders | 1 : N | RESTRICT / RESTRICT |
+| warehouses | orders | 1 : N | RESTRICT / RESTRICT |
 | customer_addresses | orders (shipping address) | 1 : N (optional) | SET NULL / RESTRICT |
 | product_categories | product_categories (parent) | 1 : N (optional) | RESTRICT / RESTRICT |
 | product_categories | products | 1 : N | RESTRICT / RESTRICT |
@@ -128,7 +129,7 @@ Conventions: `snake_case`, surrogate `BIGINT UNSIGNED AUTO_INCREMENT` PK `id`, n
 
 | Name | Inputs | Outputs | Rule enforced | Errors |
 |---|---|---|---|---|
-| `sp_place_order` | `p_customer_id BIGINT`, `p_warehouse_id BIGINT`, `p_sales_rep_id BIGINT` (nullable), `p_items JSON` (`[{"product_id":1,"quantity":2}]`), `p_shipping_address_id BIGINT` (nullable), `p_notes VARCHAR(500)` (nullable) | `p_order_id BIGINT`, `p_order_number VARCHAR(24)` | One transaction: locks `inventory` rows `SELECT ... FOR UPDATE`, checks every line has enough stock, takes the next order number with `FOR UPDATE`, inserts order and items at current `products.unit_price`, decrements stock. Any error rolls back. | `45001` insufficient stock, `45002` invalid/empty items, `45003` unknown customer/warehouse/product, `45004` inactive product |
+| `sp_place_order` | `p_customer_id BIGINT`, `p_warehouse_id BIGINT`, `p_sales_rep_id BIGINT` (nullable), `p_items JSON` (`[{"product_id":1,"quantity":2}]`), `p_shipping_address_id BIGINT` (nullable), `p_notes VARCHAR(500)` (nullable) | `p_order_id BIGINT`, `p_order_number VARCHAR(24)` | One transaction: locks `inventory` rows `SELECT ... FOR UPDATE`, checks every line has enough stock, takes the next order number with `FOR UPDATE`, inserts order and items at current `products.unit_price`, decrements stock. Any error rolls back. | `45001` insufficient stock or missing inventory row, `45002` invalid/empty items or duplicate product line, `45003` unknown/inactive customer, warehouse, product, sales rep, or shipping address not owned by the customer |
 | `sp_cancel_order` | `p_order_id BIGINT` | Row counts returned: restored lines | Locks the order row; only `pending` or `confirmed` orders can be cancelled; adds each line quantity back to the order's warehouse inventory; sets status `cancelled`, `cancelled_at = NOW()`. Idempotent guard: second call fails. | `45005` order not found, `45006` order cannot be cancelled in its current status |
 
 ### Triggers
@@ -146,7 +147,7 @@ Conventions: `snake_case`, surrogate `BIGINT UNSIGNED AUTO_INCREMENT` PK `id`, n
 | `v_order_summary` | One row per order | order id/number/date, customer, sales rep, status code, item count, total amount, paid amount, balance |
 | `v_low_stock` | Inventory rows at or below `reorder_level` | warehouse, product sku/name, quantity, reorder level, shortage |
 | `v_monthly_sales` | One row per calendar month | month, order count, units sold, revenue (non-cancelled orders) |
-| `v_customer_lifetime_value` | One row per customer with orders | customer code/name, order count, first/last order, lifetime revenue, average order value |
+| `v_customer_lifetime_value` | One row per customer with completed orders | customer code/name, completed order count, first/last order, lifetime revenue, average order value, `loyalty_points` (added by migration 008) |
 | `v_product_margin` | One row per product | sku, name, category, price, cost, margin amount, margin percent |
 | `v_supplier_catalog` | One row per supplier | supplier code/name, product count, preferred count, average supplier price, average lead time |
 
@@ -194,32 +195,42 @@ Passwords come from environment variables or `.env` (git-ignored). `.env.example
 | 003 | `003_catalog_inventory.sql` | product_categories, products, suppliers, product_suppliers, warehouses, inventory | drop |
 | 004 | `004_sales.sql` | orders, order_items, payments | drop |
 | 005 | `005_audit.sql` | price_history, audit_log | drop |
-| 006 | `006_programmability.sql` | 6 views, 2 procedures, 3 triggers | drop |
-| 007 | `007_performance_indexes.sql` | composite/covering indexes chosen from EXPLAIN evidence | drop added indexes |
-| 008 | `008_customer_loyalty_points.sql` | add nullable `loyalty_points`, backfill from completed orders, tighten to NOT NULL DEFAULT 0 + CHECK | drop CHECK and column |
-| 009 | `009_access_control.sql` | roles `app_rw`, `app_ro`, `report_ro` + GRANTs | revoke/drop roles |
+| 006 | `006_programmability.sql` | 6 views, 2 procedures, 3 triggers | drop triggers, procedures, views |
+| 007 | `007_performance_indexes.sql` | composite/covering indexes chosen from EXPLAIN evidence: `idx_orders_customer_date`, `idx_orders_status_date`, `idx_order_items_product_covering`; drops the replaced single-column FK indexes | add back single-column indexes, drop composites |
+| 008 | `008_customer_loyalty_points.sql` | add nullable `loyalty_points`, backfill from completed orders, tighten to NOT NULL DEFAULT 0 + CHECK, refresh `v_customer_lifetime_value` to expose it | restore the 006 view, drop CHECK and column |
+| 009 | `009_access_control.sql` | roles `app_rw`, `app_ro`, `report_ro` + GRANTs | drop roles |
 
 ## 7. Seed pipeline
 
-`db/seed/generate_seed.py` uses Python 3 + Faker with `random.seed(SEED)` and `Faker.seed(SEED)`. It writes plain SQL (`db/seed/build/seed_<profile>.sql`) with explicit column lists and deterministic literal values. `scripts/seed.sh` pipes that file into the mysql client. Profile `small` is the default (~120 customers, 60 products, 3,000 orders); profile `large` is ~50k orders for performance work. Justification: Python gives deterministic, readable generation and referentially valid foreign keys; pure SQL would be longer and harder to keep consistent.
+`db/seed/generate_seed.py` uses Python 3 + Faker with a seeded `random.Random(SEED)` and `Faker.seed_instance(SEED)`. It writes plain SQL (`db/seed/build/seed_<profile>.sql`, git-ignored) with explicit column lists and deterministic literal values. `scripts/seed.sh` pipes that file into the mysql client after truncating the data tables. Seed depends on migration 008 (`customers.loyalty_points`) and fails fast with a clear message if it is missing.
+
+| Profile | Customers | Products | Suppliers | Orders | Order items (measured) | Load time on build machine |
+|---|---|---|---|---|---|---|
+| `small` (default) | 120 | 60 | 15 | 3,000 | 7,648 | a few seconds |
+| `large` (`--large`) | 500 | 120 | 30 | 50,000 | 125,532 | ~20 s |
+
+Determinism evidence: two runs of the generator with `--seed 424242` produced identical SHA-256 hashes (recorded in `06-status.md`). Justification: Python gives deterministic, readable generation and referentially valid foreign keys; pure SQL would be longer and harder to keep consistent.
 
 ## 8. Test strategy
 
-- `scripts/test.sh` creates schema `bmad_test` with helper procedures `assert_true(name, condition)` and `expect_error(name, sql)`, runs each `db/tests/test_*.sql` as root, runs permission checks as the three app users, prints one line per assertion and a summary, and exits non-zero if any assertion fails.
-- What is tested: seed row counts, CHECK/UNIQUE/FK violations, generated column, triggers, both procedures (happy path, error paths, rollback), views, query files execute, role restrictions.
-- Adding a test: add `db/tests/test_<area>.sql` using `CALL bmad_test.assert_true(...)`; the runner picks up all `test_*.sql` files automatically.
+- `scripts/test.sh` creates schema `bmad_test` with a `results` table and creates temporary helper procedures `test_assert_true(name, condition, detail)` and `test_expect_error(name, sql, expected_errno)` in `bmad_trading` (created there so unqualified table names in dynamic SQL resolve to the application database). The helpers are dropped before the backup test and at exit. The runner executes each `db/tests/test_*.sql` as root, runs all 12 query files, rolls migration 008 down and up, runs permission checks as the three app users, runs backup + restore into scratch schema `bmad_restore_test` and compares tables, views, procedures and triggers, prints one line per assertion and a summary, and exits non-zero on any failure. Current count: 111 assertions.
+- What is tested: schema object counts, utf8mb4/InnoDB, CHECK/UNIQUE/FK violations with expected error numbers, generated column, seed integrity, triggers (price history, audit, negative stock guard 45010), both procedures (happy path, error codes 45001/45002/45003/45005/45006, rollback, cancel restores stock, audit row), all 6 views and their math, all 12 query files run, 008 rollback/reapply preserves point totals, role restrictions, backup/restore fidelity.
+- Adding a test: add `db/tests/test_<area>.sql` using `CALL bmad_trading.test_assert_true(name, condition, detail)` or `CALL bmad_trading.test_expect_error(name, sql, expected_errno)`; the runner picks up all `test_*.sql` files automatically.
 
 ## 9. Performance approach and index rationale
 
-- Measure first: run the 3 chosen queries with `EXPLAIN ANALYZE` on seeded data before migration 007, then apply 007, run again, record real output in `docs/performance.md`.
-- Indexes are added only for demonstrated access paths: order history by customer and date, sales reporting by status/date, and item lookups by product. FKs already get single-column indexes from InnoDB; 007 adds composites that replace/extend those paths.
-- Avoid over-indexing: every index slows writes and uses memory; no index is added for a column that only appears in low-selectivity filters or without a query that needs it.
+- Measured on the large seed (50k orders): Q1 customer 14 order history, Q2 completed revenue Jan–Jun 2026, Q3 totals for product 7. Real before/after plans are in `docs/performance.md`.
+- `idx_orders_customer_date (customer_id, order_date)` removes the sort for latest-orders-per-customer (Q1: separate `Sort` step gone, backward index scan stops after 10 rows).
+- `idx_orders_status_date (status_id, order_date)` turns Q2 into a covering index range scan reading 8,319 rows instead of 32,443 (measured ~154 ms → ~115 ms).
+- `idx_order_items_product_covering (product_id, order_id, quantity, line_total)` makes Q3 a covering index lookup (1,047 table lookups removed; measured ~2.07 ms → ~0.75 ms).
+- Each composite starts with the FK column, so InnoDB's FK index requirement stays satisfied and the old single-column index is dropped (no duplicate indexes).
+- Avoid over-indexing: no standalone `order_date` index (no measured query needs it), no indexes on low-selectivity flags.
 
 ## 10. Backup, restore and CI
 
-- `scripts/backup.sh`: `mysqldump --single-transaction --routines --triggers --events --set-gtid-purged=OFF` to `backups/bmad_trading_<timestamp>.sql` (never commits).
-- `scripts/restore.sh <file>`: restores into `bmad_trading` on the local container after a confirmation flag; `scripts/test.sh` includes a restore test into a scratch database (`bmad_restore_test`) and compares row counts.
-- CI (`.github/workflows/ci.yml`): `ubuntu-latest`, `mysql:8.4` service container, installs Python + Faker, runs `migrate.sh`, `seed.sh`, `test.sh`.
+- `scripts/backup.sh`: `mysqldump --single-transaction --routines --triggers --events --set-gtid-purged=OFF --default-character-set=utf8mb4` to `backups/bmad_trading_<timestamp>.sql` (git-ignored).
+- `scripts/restore.sh <file> [--target DB] [--yes]`: drops and recreates the target database on the local server, loads the dump, and refreshes users when the target is `bmad_trading`. Tested by `scripts/test.sh` into scratch schema `bmad_restore_test`: all base tables have equal row counts, 6 views, 2 procedures and 3 triggers are restored (4 backup/restore assertions pass).
+- CI (`.github/workflows/ci.yml`): `ubuntu-latest`, `mysql:8.4` service container, installs Python + Faker + mysql client, runs `migrate.sh`, `seed.sh`, `test.sh`. Written but not yet executed on GitHub (no push from the build machine).
 
 ## 11. Extension recipes
 
@@ -239,3 +250,5 @@ Passwords come from environment variables or `.env` (git-ignored). `.env.example
 | Soft delete only on `products.discontinued_at` | Keeps order history; active lists must filter it |
 | JSON only on `products.attributes` | Flexible per-product facts; not searched heavily |
 | `SQL SECURITY DEFINER` views | `report_ro` can read reports without table access; DBAs must review definers |
+| `orders.warehouse_id` stored on the header | Cancellation restores the right warehouse; one warehouse per order |
+| Composite indexes replace single-column FK indexes | Composites satisfy InnoDB FK index needs and serve measured queries without duplicates |

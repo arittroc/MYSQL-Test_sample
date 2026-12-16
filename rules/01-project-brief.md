@@ -20,7 +20,7 @@ This is a sample project built to demonstrate skills. The company, people, produ
 
 In scope:
 
-- MySQL 8.4 LTS schema: 20 tables plus 3 lookup tables (see `03-architecture.md` for the real list).
+- MySQL 8.4 LTS schema: 19 application tables (16 domain tables including 3 lookup tables) plus the `schema_migrations` tracker (see `03-architecture.md` for the real list).
 - Docker Compose with MySQL 8.4, healthcheck, named volume, port bound to `127.0.0.1`.
 - Numbered migrations with down scripts, including migration 008 (customer loyalty points) and its rollback.
 - Deterministic Python + Faker seed generator (default profile and `--large` profile).

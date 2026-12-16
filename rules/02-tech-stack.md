@@ -10,7 +10,7 @@
 | Faker (Python) | 40.28.1 | Fixed-seed synthetic names, addresses, companies | Mimesis, hand-written lists |
 | Bash + mysql client | Git Bash on Windows; mysql 8.4.8 client | Simple test runner with SQL assertions; no framework | pytest + pymysql (extra dependency), bats (extra tool) |
 | Git + GitHub | git 2.56.0 | Version control, CI on GitHub Actions | None |
-| Mermaid | Mermaid syntax in Markdown; exported SVG via mermaid.ink | ER diagram readable on GitHub, exportable image | mermaid-cli (needs Node + Chromium download) |
+| Mermaid | Mermaid syntax in Markdown; exported SVG via kroki.io | ER diagram readable on GitHub, exportable image without a local Chromium download | mermaid-cli (needs Node + Chromium), mermaid.ink (returned HTTP 503 during the build) |
 
 Not used on purpose: no application code, no ORM, no web framework.
 
@@ -53,8 +53,11 @@ Optional overrides for a non-Docker verification instance (same scripts, local s
 | Backup | `./scripts/backup.sh` |
 | Restore | `./scripts/restore.sh backups/<file>.sql` |
 | Generate data dictionary | `./scripts/generate_data_dictionary.sh` |
-| Regenerate ER diagram SVG | `./scripts/export_er_diagram.sh` |
+| Regenerate ER diagram SVG | `./scripts/export_er_diagram.sh` (needs network; uses kroki.io) |
+| Create/refresh app users | `./scripts/setup_users.sh` |
 
 ## Build-machine note
 
-The build machine for this repository had no Docker, no WSL2 and no MySQL client. Verification was done with the official MySQL 8.4.8 Windows archive in a temp folder, on `127.0.0.1:3307`. The Docker path is written to the same scripts and Compose file but is unverified on that machine; see `06-status.md` for exact evidence and limits.
+The build machine for this repository had no Docker and no WSL2, and admin elevation (UAC) for a Windows service was blocked. MySQL 8.4.8 was therefore installed from the official Windows archive at `C:/mysql84` with a custom `my.ini` (datadir `C:/mysql84/data`, `bind-address=127.0.0.1`, port `3306`, `mysqlx=0`, `event_scheduler=ON`). `C:/mysql84/bin` was added to the user PATH, and the generated credentials were saved only in the git-ignored `.env` at the repository root. It runs as a background user process, not as a Windows service: after a reboot start it again with `C:/mysql84/bin/mysqld --defaults-file=C:/mysql84/my.ini`.
+
+The Docker path uses the same scripts and Compose file but is unverified on that machine; see `06-status.md` for exact evidence and limits. On the build machine, set `MYSQL_CLIENT` and `MYSQLDUMP` to the `C:/mysql84/bin` executables when running the scripts from an older shell whose PATH does not yet include them.

@@ -68,8 +68,56 @@ Format: date, decision, reason, alternatives considered, consequences.
 
 ## ADR-009 — Migration 008 adds `loyalty_points` in three safe steps
 
-- **Date:** 2026-12-16 (planned)
-- **Decision:** ADD COLUMN nullable -> UPDATE backfill -> MODIFY NOT NULL DEFAULT 0 + CHECK.
-- **Reason:** A single ALTER with backfill would lock and fail on existing rows; three steps are safe on a live table and reversible.
-- **Alternatives:** Single ALTER (not safe on populated tables with a CHECK).
-- **Consequences:** Down script drops the CHECK then the column; points are lost on rollback.
+- **Date:** 2026-12-16
+- **Decision:** ADD COLUMN nullable -> UPDATE backfill -> MODIFY NOT NULL DEFAULT 0 + CHECK. Then `CREATE OR REPLACE VIEW v_customer_lifetime_value` to expose `loyalty_points`.
+- **Reason:** A single ALTER with backfill would lock and fail on existing rows; three steps are safe on a live table and reversible. The view is refreshed in 008 because 006 runs before the column exists.
+- **Alternatives:** Single ALTER (not safe on populated tables with a CHECK); putting `loyalty_points` in the 006 view (fails on fresh install because the column does not exist yet — first attempt failed with error 1054).
+- **Consequences:** The 008 down script first restores the 006 view definition, then drops the CHECK and the column; point values are lost on rollback. Tested: down removes the column, up backfills identical totals.
+
+## ADR-010 — `orders.warehouse_id` stored on the order header
+
+- **Date:** 2026-12-16
+- **Decision:** Add `warehouse_id BIGINT UNSIGNED NOT NULL` with FK to `warehouses` (RESTRICT) and index. `sp_place_order` records it; `sp_cancel_order` reads it to restore stock to the same warehouse.
+- **Reason:** Cancellation found no warehouse to restore stock to without it. One warehouse per order matches the simple fulfilment model of the sample.
+- **Alternatives:** Derive the warehouse from inventory movements (no movement table exists); allow multiple warehouses per order (extra allocation logic, out of scope).
+- **Consequences:** Migration 004 was corrected before release and the local database was rebuilt via `scripts/reset.sh --yes`; split shipments would need a new design.
+
+## ADR-011 — Test helper procedures live in `bmad_trading` during a test run
+
+- **Date:** 2026-12-16
+- **Decision:** `scripts/test.sh` creates `test_assert_true` and `test_expect_error` in `bmad_trading`, stores results in `bmad_test.results`, and drops the helpers before the backup test and at exit.
+- **Reason:** Prepared statements inside a procedure resolve unqualified table names against the procedure's own database (first attempt with helpers in `bmad_test` failed with error 1146). Creating them in `bmad_trading` lets test SQL keep normal unqualified names.
+- **Alternatives:** Qualify every table name in every test SQL string (noisy); put helpers in `bmad_test` and prefix all names (same noise).
+- **Consequences:** A crash mid-run can leave the two helper procedures behind; the drift check and restore test then see 4 procedures. Re-running `test.sh` drops and recreates them; after a clean run only the 2 real procedures remain.
+
+## ADR-012 — Backup with `mysqldump --single-transaction`; restore drops and recreates the target
+
+- **Date:** 2026-12-16
+- **Decision:** `backup.sh` uses `--single-transaction --routines --triggers --events --set-gtid-purged=OFF`. `restore.sh` requires `--target` (default app DB), validates the name, drops and recreates the target, loads the dump, and refreshes users when restoring over the app DB.
+- **Reason:** Consistent InnoDB snapshot without blocking writers; full restore is predictable and testable.
+- **Alternatives:** `mysqlpump`/`mydumper` (not bundled), incremental backups (out of scope).
+- **Consequences:** Restoring over the app DB is destructive and asks for confirmation unless `--yes`. Dump files are git-ignored. Tested into `bmad_restore_test` with equal row counts, views, procedures and triggers.
+
+## ADR-013 — ER diagram exported with kroki.io
+
+- **Date:** 2026-12-16
+- **Decision:** `scripts/export_er_diagram.sh` deflates and base64-encodes the Mermaid block from `docs/er-diagram.md` and fetches an SVG from kroki.io.
+- **Reason:** mermaid.ink returned HTTP 503 during the build; kroki.io returned a valid SVG from the same Mermaid source, and it needs no local Chromium install.
+- **Alternatives:** `@mermaid-js/mermaid-cli` (large Puppeteer download), mermaid.ink (unavailable at the time).
+- **Consequences:** Regenerating the SVG needs network access; the Markdown/Mermaid source stays the source of truth.
+
+## ADR-014 — Local MySQL 8.4.8 user process instead of Docker on the build machine
+
+- **Date:** 2026-12-16
+- **Decision:** Install the official MySQL 8.4.8 Windows archive at `C:/mysql84` with `my.ini` (127.0.0.1, port 3306, utf8mb4, mysqlx off, event_scheduler on). UAC elevation for the Windows service was blocked, so it runs as a user background process and `C:/mysql84/bin` is on the user PATH. `.env` at repo root holds generated local credentials (git-ignored).
+- **Reason:** Real MySQL 8.4 verification was a hard requirement and Docker/WSL2 were unavailable.
+- **Alternatives:** Docker Desktop (not installed, needs WSL2/reboot), no verification (breaks rule 1), MariaDB (different product).
+- **Consequences:** Verified SQL and scripts against real MySQL 8.4.8; Docker Compose path remains unverified on this machine. MySQL must be started manually after a reboot.
+
+## ADR-015 — Test the restore path inside the normal suite
+
+- **Date:** 2026-12-16
+- **Decision:** `scripts/test.sh` runs `backup.sh`, restores into scratch schema `bmad_restore_test`, compares row counts per base table plus view/procedure/trigger counts, then drops the scratch schema.
+- **Reason:** A backup script that is never restored from is not proven. Running it in the suite keeps it honest on every run.
+- **Alternatives:** Separate manual restore check (easy to skip).
+- **Consequences:** Test time grows by a few seconds; a `backups/` dump file is created on each run (git-ignored).
