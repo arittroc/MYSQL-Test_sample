@@ -23,7 +23,7 @@ Last updated: 2026-12-16
 | Views (6) | done | `db/tests/test_05_views.sql`: 17 assertions incl. 6 views, DEFINER security, totals math — all PASS | 2026-12-16 |
 | Analytical queries (12) | done | `scripts/test.sh`: 12 `query qNN runs` PASS + `db/queries has at least 10 query files` PASS | 2026-12-16 |
 | Roles / grants / least-privilege users | done | `scripts/test.sh`: 6 `report_ro` read PASS, 5 denial PASS; `app_ro` 2 read PASS, 4 denial PASS; `app_rw` 1 DML transaction PASS, 4 DDL/GRANT denial PASS, procedures via `app_rw_user` PASS (23 permission assertions) | 2026-12-16 |
-| SQL tests (`./scripts/test.sh`) | done | `Tests: 111  passed: 111  failed: 0` / `TEST SUITE PASSED` | 2026-12-16 |
+| SQL tests (`./scripts/test.sh`) | done | `Tests: 112  passed: 112  failed: 0` / `TEST SUITE PASSED` | 2026-12-16 |
 | Performance evidence | done | real `EXPLAIN ANALYZE` before/after in `docs/performance.md` (Q1 sort removed; Q2 32,443 -> 8,319 rows, ~154 -> ~115 ms; Q3 covering index, ~2.07 -> ~0.75 ms) | 2026-12-16 |
 | Backup / restore | done | `scripts/test.sh`: `backup.sh creates a dump file` PASS, `restore.sh restores the dump into bmad_restore_test` PASS, row counts match PASS, 6 views PASS, 2 procedures PASS, 3 triggers PASS (6 assertions) | 2026-12-16 |
 | Data dictionary | done | `./scripts/generate_data_dictionary.sh` -> `Wrote docs/data-dictionary.md (20 tables, 6 views, 2 routines, 3 triggers)` (20 includes `schema_migrations`) | 2026-12-16 |
@@ -61,7 +61,7 @@ Date: 2026-12-16, after `./scripts/reset.sh --yes` (small profile), environment:
 | Check | Command | Result |
 |---|---|---|
 | Migrations + users + seed | `./scripts/reset.sh --yes` | exit 0; applied 001–009, `Users ready: app_rw_user, app_ro_user, report_ro_user.`, seed loaded |
-| Full test suite | `./scripts/test.sh` | exit 0; `Tests: 111  passed: 111  failed: 0` / `TEST SUITE PASSED` |
+| Full test suite | `./scripts/test.sh` | exit 0; `Tests: 112  passed: 112  failed: 0` / `TEST SUITE PASSED` |
 | Drift check | `information_schema` query (below) | tables/views/procedures/triggers/roles/migrations match `03-architecture.md` |
 | Seed determinism | two runs of `python db/seed/generate_seed.py --profile small --seed 424242` | identical SHA-256 `7ad73d7c...9ec1cc` |
 | Data dictionary | `./scripts/generate_data_dictionary.sh` | `20 tables, 6 views, 2 routines, 3 triggers` |
@@ -126,14 +126,16 @@ payments 50,695; customers 500; products 120; inventory 240; audit_log 117,503; 
 
 ## HANDOFF
 
-**Last done (2026-12-16):** review pass: set `cancelled_at` on seeded cancelled orders,
+**Last done (2026-12-16):** added a seed integrity assertion that every cancelled order
+has `cancelled_at` set (test count now 112).
+Review pass: set `cancelled_at` on seeded cancelled orders,
 marked `scripts/*.sh` executable in git, fixed the unset `PYTHON` variable in
 `export_er_diagram.sh`, removed duplicate local-host guards and a no-op transaction,
 made the data dictionary use `MYSQL_DATABASE` and correct time wording, and fixed
 doc mismatches (INR not USD, assertion counts, index name, drift-check query).
 Before that: completed all MUST and SHOULD items and two COULD items (CI file,
 `--large` seed). Implemented schema 001–005, programmability 006, indexes 007, loyalty 008,
-roles 009; seed generator; 6 views, 2 procedures, 3 triggers, 12 queries; 111-assertion test
+roles 009; seed generator; 6 views, 2 procedures, 3 triggers, 12 queries; 112-assertion test
 suite; measured backfill of `docs/performance.md`; backup/restore + restore test; data
 dictionary generator; ER diagram + SVG export via kroki.io; README and docs; `rules/` updated
 to match `information_schema`.

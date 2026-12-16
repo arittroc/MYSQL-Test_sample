@@ -26,7 +26,7 @@ Last updated: 2026-12-16.
 - [x] 2 stored procedures (`sp_place_order`, `sp_cancel_order`) — evidence: `db/tests/test_04_procedures.sql` assertions + `procedures` drift check
 - [x] 3 triggers (price history, order status audit, block negative stock) — evidence: `db/tests/test_03_triggers.sql` assertions (PASS)
 - [x] 3 roles + least-privilege users; permission tests prove `report_ro` cannot write and `app_rw` cannot DROP — evidence: 23 permission assertions in `scripts/test.sh` (all PASS)
-- [x] SQL test suite runnable by `scripts/test.sh` — evidence: `Tests: 111  passed: 111  failed: 0`, `TEST SUITE PASSED`
+- [x] SQL test suite runnable by `scripts/test.sh` — evidence: `Tests: 112  passed: 112  failed: 0`, `TEST SUITE PASSED`
 - [x] README with reviewer tour, quickstart, limits, author — evidence: `README.md`
 - [x] Full `rules/` folder, kept accurate — evidence: drift check in `06-status.md`
 - [x] 10+ analytical queries with explanations — evidence: 12 files `db/queries/q01`–`q12`, 12 query files run PASS

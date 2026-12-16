@@ -40,7 +40,7 @@ Tests: [`db/tests/`](db/tests/) (SQL assertions) and [`scripts/test.sh`](scripts
 - **Seed:** Python 3 + Faker, fixed seed `424242`; `small` profile (3,000 orders) and `--large` (50,000 orders).
 - **Queries:** `q01`–`q12` in [`db/queries/`](db/queries/) with plain-English explanations.
 - **Docs:** ER diagram (Mermaid + SVG), generated data dictionary, design decisions, performance, adapting to client designs, MySQL vs PostgreSQL/SQLite.
-- **Ops:** Docker Compose, backup/restore, GitHub Actions CI file, test suite of 111 assertions.
+- **Ops:** Docker Compose, backup/restore, GitHub Actions CI file, test suite of 112 assertions.
 
 ## Quickstart
 
@@ -53,7 +53,7 @@ cp .env.example .env      # then edit .env and set your own local passwords
 ./scripts/up.sh           # start MySQL 8.4, wait for the healthcheck
 ./scripts/migrate.sh      # apply migrations 001-009 and create the least-privilege users
 ./scripts/seed.sh         # deterministic synthetic data (small profile)
-./scripts/test.sh         # 111 assertions, exits 0 only if all pass
+./scripts/test.sh         # 112 assertions, exits 0 only if all pass
 ```
 
 More scripts:
@@ -75,7 +75,7 @@ MySQL is published as `127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306` only. Secrets li
 
 - Everything in this repo was executed against **real MySQL 8.4.8** on the build
   machine: migrations, seed, procedures, triggers, views, queries, permission tests,
-  backup and restore — **111/111 assertions pass**.
+  backup and restore — **112/112 assertions pass**.
 - The build machine had no Docker or WSL2, and admin elevation was blocked, so the
   Docker Compose path and the GitHub Actions workflow are delivered as files but
   **were not executed** there. The same scripts were run against a local MySQL 8.4.8

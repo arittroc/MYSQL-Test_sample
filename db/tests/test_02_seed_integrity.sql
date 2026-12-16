@@ -66,3 +66,13 @@ CALL bmad_trading.test_assert_true(
   (SELECT next_value FROM code_sequences WHERE name = 'order') > (SELECT MAX(id) FROM orders),
   NULL
 );
+CALL bmad_trading.test_assert_true(
+  'seed: every cancelled order has cancelled_at set',
+  NOT EXISTS (
+    SELECT 1
+    FROM orders o
+    JOIN order_statuses os ON os.id = o.status_id
+    WHERE os.code = 'cancelled' AND o.cancelled_at IS NULL
+  ),
+  NULL
+);
