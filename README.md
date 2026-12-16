@@ -149,3 +149,5 @@ decisions. The same pointer is in [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLA
 ## Author
 
 **Arittro Chowdhury** — Kolkata, India.
+#   M Y S Q L - s a m p l e  
+ 
