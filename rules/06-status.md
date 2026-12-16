@@ -15,17 +15,17 @@ Last updated: 2026-12-16
 | Migration 009 access control (roles + grants) | done | drift query lists roles `app_rw`, `app_ro`, `report_ro` and users `app_rw_user`, `app_ro_user`, `report_ro_user` | 2026-12-16 |
 | Docker Compose | **blocked (not run here)** | file written (`docker-compose.yml`); `docker` command not found on build machine; no WSL2. NOT executed. | 2026-12-16 |
 | Migration runner up/down | done | `./scripts/migrate.sh up`, `down 008`, `up 008` exit 0; output above | 2026-12-16 |
-| Seed generator (small profile) | done | `./scripts/seed.sh` -> 3,000 orders, 7,648 items; SHA-256 of two runs `--seed 424242` identical: `81dd8e0a3aac6057d5ffdf8a321dd91ad06a454781e0010ac1b29e29b8886df9` | 2026-12-16 |
+| Seed generator (small profile) | done | `./scripts/seed.sh` -> 3,000 orders, 7,648 items; SHA-256 of two runs `--seed 424242` identical: `7ad73d7c8e7420e2a4b412b9ce09b0c06cd9769ef34dd77b4684bea1ea9ec1cc` | 2026-12-16 |
 | Seed generator (large profile) | done | `./scripts/seed.sh --large` -> 50,000 orders, 125,532 items, 500 customers, 120 products in ~20 s (`time`) | 2026-12-16 |
 | `sp_place_order` | done | `db/tests/test_04_procedures.sql`: happy path, 45001 insufficient stock rollback, 45002 empty/duplicate items, 45003 unknown customer — all PASS | 2026-12-16 |
 | `sp_cancel_order` | done | `db/tests/test_04_procedures.sql`: restores stock, status cancelled, audit row, 45006 twice, 45005 unknown order — all PASS | 2026-12-16 |
 | Triggers (3) | done | `db/tests/test_03_triggers.sql`: price history row, no row on non-price update, audit row with old/new JSON, 45010 negative stock — all PASS | 2026-12-16 |
 | Views (6) | done | `db/tests/test_05_views.sql`: 17 assertions incl. 6 views, DEFINER security, totals math — all PASS | 2026-12-16 |
 | Analytical queries (12) | done | `scripts/test.sh`: 12 `query qNN runs` PASS + `db/queries has at least 10 query files` PASS | 2026-12-16 |
-| Roles / grants / least-privilege users | done | `scripts/test.sh`: 5 `report_ro` read PASS, 5 denial PASS; `app_ro` 2 read PASS, 4 denial PASS; `app_rw` 1 DML transaction PASS, 4 DDL/GRANT denial PASS, procedures via `app_rw_user` PASS | 2026-12-16 |
+| Roles / grants / least-privilege users | done | `scripts/test.sh`: 6 `report_ro` read PASS, 5 denial PASS; `app_ro` 2 read PASS, 4 denial PASS; `app_rw` 1 DML transaction PASS, 4 DDL/GRANT denial PASS, procedures via `app_rw_user` PASS (23 permission assertions) | 2026-12-16 |
 | SQL tests (`./scripts/test.sh`) | done | `Tests: 111  passed: 111  failed: 0` / `TEST SUITE PASSED` | 2026-12-16 |
 | Performance evidence | done | real `EXPLAIN ANALYZE` before/after in `docs/performance.md` (Q1 sort removed; Q2 32,443 -> 8,319 rows, ~154 -> ~115 ms; Q3 covering index, ~2.07 -> ~0.75 ms) | 2026-12-16 |
-| Backup / restore | done | `scripts/test.sh`: `backup.sh creates a dump file` PASS, `restore.sh restores the dump into bmad_restore_test` PASS, row counts match PASS, 6 views PASS, 2 procedures PASS, 3 triggers PASS | 2026-12-16 |
+| Backup / restore | done | `scripts/test.sh`: `backup.sh creates a dump file` PASS, `restore.sh restores the dump into bmad_restore_test` PASS, row counts match PASS, 6 views PASS, 2 procedures PASS, 3 triggers PASS (6 assertions) | 2026-12-16 |
 | Data dictionary | done | `./scripts/generate_data_dictionary.sh` -> `Wrote docs/data-dictionary.md (20 tables, 6 views, 2 routines, 3 triggers)` (20 includes `schema_migrations`) | 2026-12-16 |
 | ER diagram + SVG export | done | `docs/er-diagram.md`; SVG 376 KB saved from kroki.io (`docs/er-diagram.svg`); mermaid.ink returned HTTP 503 | 2026-12-16 |
 | README and docs | done | `README.md`, `docs/design-decisions.md`, `docs/adapting-to-client-designs.md`, `docs/mysql-vs-postgresql-sqlite.md`, `docs/performance.md` | 2026-12-16 |
@@ -63,11 +63,35 @@ Date: 2026-12-16, after `./scripts/reset.sh --yes` (small profile), environment:
 | Migrations + users + seed | `./scripts/reset.sh --yes` | exit 0; applied 001–009, `Users ready: app_rw_user, app_ro_user, report_ro_user.`, seed loaded |
 | Full test suite | `./scripts/test.sh` | exit 0; `Tests: 111  passed: 111  failed: 0` / `TEST SUITE PASSED` |
 | Drift check | `information_schema` query (below) | tables/views/procedures/triggers/roles/migrations match `03-architecture.md` |
-| Seed determinism | two runs of `python db/seed/generate_seed.py --profile small --seed 424242` | identical SHA-256 `81dd8e0a...86df9` |
+| Seed determinism | two runs of `python db/seed/generate_seed.py --profile small --seed 424242` | identical SHA-256 `7ad73d7c...9ec1cc` |
 | Data dictionary | `./scripts/generate_data_dictionary.sh` | `20 tables, 6 views, 2 routines, 3 triggers` |
-| ER SVG | `./scripts/export_er_diagram.sh` + kroki.io fetch | `docs/er-diagram.svg` 384,181 bytes, starts with `<svg` |
+| ER SVG | `./scripts/export_er_diagram.sh` (kroki.io) | `docs/er-diagram.svg` 384,215 bytes, starts with `<svg` |
 
-Drift check query and result (exact objects in `bmad_trading`):
+Drift check query (run as root; result matches the objects in `03-architecture.md`):
+
+```sql
+SELECT 'TABLES' AS kind, GROUP_CONCAT(table_name ORDER BY table_name SEPARATOR ', ') AS objects
+FROM information_schema.tables
+WHERE table_schema = 'bmad_trading' AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations'
+UNION ALL
+SELECT 'VIEWS', GROUP_CONCAT(table_name ORDER BY table_name SEPARATOR ', ')
+FROM information_schema.views WHERE table_schema = 'bmad_trading'
+UNION ALL
+SELECT 'PROCEDURES', GROUP_CONCAT(routine_name ORDER BY routine_name SEPARATOR ', ')
+FROM information_schema.routines WHERE routine_schema = 'bmad_trading' AND routine_type = 'PROCEDURE'
+UNION ALL
+SELECT 'TRIGGERS', GROUP_CONCAT(trigger_name ORDER BY trigger_name SEPARATOR ', ')
+FROM information_schema.triggers WHERE trigger_schema = 'bmad_trading'
+UNION ALL
+SELECT 'ROLES', GROUP_CONCAT(CONCAT(user, '@', host) ORDER BY user SEPARATOR ', ')
+FROM mysql.user
+WHERE user IN ('app_rw', 'app_ro', 'report_ro', 'app_rw_user', 'app_ro_user', 'report_ro_user')
+UNION ALL
+SELECT 'MIGRATIONS', GROUP_CONCAT(name ORDER BY version SEPARATOR ', ')
+FROM schema_migrations;
+```
+
+Drift check result (exact objects in `bmad_trading`):
 
 ```text
 TABLES      audit_log, code_sequences, customer_addresses, customers, departments, employees,
@@ -102,7 +126,12 @@ payments 50,695; customers 500; products 120; inventory 240; audit_log 117,503; 
 
 ## HANDOFF
 
-**Last done (2026-12-16):** completed all MUST and SHOULD items and two COULD items (CI file,
+**Last done (2026-12-16):** review pass: set `cancelled_at` on seeded cancelled orders,
+marked `scripts/*.sh` executable in git, fixed the unset `PYTHON` variable in
+`export_er_diagram.sh`, removed duplicate local-host guards and a no-op transaction,
+made the data dictionary use `MYSQL_DATABASE` and correct time wording, and fixed
+doc mismatches (INR not USD, assertion counts, index name, drift-check query).
+Before that: completed all MUST and SHOULD items and two COULD items (CI file,
 `--large` seed). Implemented schema 001–005, programmability 006, indexes 007, loyalty 008,
 roles 009; seed generator; 6 views, 2 procedures, 3 triggers, 12 queries; 111-assertion test
 suite; measured backfill of `docs/performance.md`; backup/restore + restore test; data

@@ -459,6 +459,8 @@ def build_seed(profile_name: str, seed: int) -> SqlWriter:
             spend_by_customer[customer_id] = spend_by_customer.get(customer_id, Decimal("0.00")) + total
         elif status == "cancelled":
             cancelled_at = order_dt + timedelta(days=rng.randint(1, 6))
+            # The order row was appended above; record its cancellation time now.
+            order_rows[-1][10] = cancelled_at
             if rng.random() < 0.5:
                 payment_id += 1
                 payment_rows.append([

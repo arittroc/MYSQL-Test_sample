@@ -33,8 +33,10 @@ Optional overrides for a non-Docker verification instance (same scripts, local s
 | Variable | Default | Meaning |
 |---|---|---|
 | `MYSQL_HOST` | `127.0.0.1` | Database host; must stay local |
-| `MYSQL_HOST_PORT` | value of `MYSQL_HOST_PORT` | Port the scripts connect to |
+| `MYSQL_HOST_PORT` | `3306` | Port the scripts connect to |
 | `MYSQL_CLIENT` | `mysql` on PATH | Full path to a mysql client binary |
+| `MYSQLDUMP` | `mysqldump` on PATH | Full path to a mysqldump binary (used by `backup.sh`) |
+| `PYTHON` | `python` on PATH | Python interpreter for the seed and doc generators |
 
 ## Commands
 

@@ -4,12 +4,12 @@ Generated from `information_schema` by `scripts/generate_data_dictionary.py`. Do
 regenerate after any migration with `./scripts/generate_data_dictionary.sh`.
 
 - Database: `bmad_trading` (MySQL 8.4 LTS, InnoDB, utf8mb4)
-- Generated: 2026-12-16 (from the latest migration run date) — see `schema_migrations` below
+- Generated: 2026-12-16
 - Base tables: 20; views: 6; routines: 2; triggers: 3
 
 ## Migration history
 
-| Version | Migration | Applied at (UTC) |
+| Version | Migration | Applied at (server time) |
 |---|---|---|
 | 001 | `001_foundation.sql` | 2026-12-16 15:31:26 |
 | 002 | `002_customers.sql` | 2026-12-16 15:31:26 |
@@ -18,7 +18,7 @@ regenerate after any migration with `./scripts/generate_data_dictionary.sh`.
 | 005 | `005_audit.sql` | 2026-12-16 15:31:28 |
 | 006 | `006_programmability.sql` | 2026-12-16 15:31:28 |
 | 007 | `007_performance_indexes.sql` | 2026-12-16 15:31:29 |
-| 008 | `008_customer_loyalty_points.sql` | 2026-12-16 15:31:43 |
+| 008 | `008_customer_loyalty_points.sql` | 2026-12-16 16:02:10 |
 | 009 | `009_access_control.sql` | 2026-12-16 15:31:30 |
 
 ## Tables

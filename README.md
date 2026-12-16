@@ -33,7 +33,7 @@ Tests: [`db/tests/`](db/tests/) (SQL assertions) and [`scripts/test.sh`](scripts
 
 - **Schema:** 19 application tables + `schema_migrations` tracker. InnoDB, `utf8mb4`, `utf8mb4_0900_ai_ci`.
 - **Views (6):** `v_order_summary`, `v_low_stock`, `v_monthly_sales`, `v_customer_lifetime_value`, `v_product_margin`, `v_supplier_catalog`.
-- **Procedures (2):** `sp_place_order`, `sp_cancel_order`, with custom errors 45001–45006.
+- **Procedures (2):** `sp_place_order`, `sp_cancel_order`, with custom errors 45001–45003 and 45005–45006.
 - **Triggers (3):** price history on price change, audit on order status change, block negative stock (45010).
 - **Access control:** roles `app_rw`, `app_ro`, `report_ro`; accounts `app_rw_user`, `app_ro_user`, `report_ro_user` with passwords from `.env`.
 - **Migrations:** `001`–`009`, each with a down script, including `007` indexes, `008` loyalty points, `009` access control.

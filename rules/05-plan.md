@@ -25,11 +25,11 @@ Last updated: 2026-12-16.
 - [x] 6 views — evidence: `views: exactly 6 reporting views exist in bmad_trading` (PASS)
 - [x] 2 stored procedures (`sp_place_order`, `sp_cancel_order`) — evidence: `db/tests/test_04_procedures.sql` assertions + `procedures` drift check
 - [x] 3 triggers (price history, order status audit, block negative stock) — evidence: `db/tests/test_03_triggers.sql` assertions (PASS)
-- [x] 3 roles + least-privilege users; permission tests prove `report_ro` cannot write and `app_rw` cannot DROP — evidence: 27 permission assertions in `scripts/test.sh` (all PASS)
+- [x] 3 roles + least-privilege users; permission tests prove `report_ro` cannot write and `app_rw` cannot DROP — evidence: 23 permission assertions in `scripts/test.sh` (all PASS)
 - [x] SQL test suite runnable by `scripts/test.sh` — evidence: `Tests: 111  passed: 111  failed: 0`, `TEST SUITE PASSED`
 - [x] README with reviewer tour, quickstart, limits, author — evidence: `README.md`
 - [x] Full `rules/` folder, kept accurate — evidence: drift check in `06-status.md`
-- [x] 10+ analytical queries with explanations — evidence: 12 files `db/queries/q01`–`q12`, 12 query assertions PASS
+- [x] 10+ analytical queries with explanations — evidence: 12 files `db/queries/q01`–`q12`, 12 query files run PASS
 - [x] AGENTS.md and CLAUDE.md — files in repo root
 
 ## SHOULD
@@ -38,7 +38,7 @@ Last updated: 2026-12-16.
 - [x] Migration 008 customer loyalty points + rollback script — evidence: test `migration 008 down removes customers.loyalty_points` (PASS), `migration 008 up backfills loyalty_points (same total as before)` (PASS)
 - [x] `docs/mysql-vs-postgresql-sqlite.md` — verified MySQL behaviours marked; other engines marked not run
 - [x] `docs/adapting-to-client-designs.md` — process, gap-analysis template, sign-off checkpoints
-- [x] Backup (`mysqldump --single-transaction`) and restore scripts with restore test — evidence: 5 backup/restore assertions in `scripts/test.sh` (PASS)
+- [x] Backup (`mysqldump --single-transaction`) and restore scripts with restore test — evidence: 6 backup/restore assertions in `scripts/test.sh` (PASS)
 
 ## COULD
 

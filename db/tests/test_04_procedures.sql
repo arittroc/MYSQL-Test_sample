@@ -8,9 +8,6 @@ JOIN orders o ON o.id = al.record_id AND al.table_name = 'orders'
 WHERE o.notes = '__AUTOTEST__';
 DELETE FROM orders WHERE notes = '__AUTOTEST__';
 
-START TRANSACTION;
-COMMIT;
-
 -- Snapshot starting state (products 5 and 6 in warehouse 1).
 SELECT quantity_on_hand INTO @s5 FROM inventory WHERE warehouse_id = 1 AND product_id = 5;
 SELECT quantity_on_hand INTO @s6 FROM inventory WHERE warehouse_id = 1 AND product_id = 6;

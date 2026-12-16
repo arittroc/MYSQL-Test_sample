@@ -10,7 +10,7 @@
 | Foreign key column | `<singular referenced table>_id` | `customer_id` |
 | Natural/business key | descriptive name + UNIQUE | `customers.customer_code`, `products.sku` |
 | Lookup table | plural noun; columns `id`, `code` (UNIQUE), `label`, `description` | `order_statuses.code = 'shipped'` |
-| Index | `idx_<table>_<cols>` / `uq_<table>_<cols>` | `idx_orders_status_id_order_date` |
+| Index | `idx_<table>_<cols>` / `uq_<table>_<cols>` | `idx_orders_status_date` |
 | Constraint (CHECK) | `chk_<table>_<rule>` | `chk_order_items_quantity_positive` |
 | View | `v_<name>` | `v_order_summary` |
 | Stored procedure | `sp_<verb>_<noun>` | `sp_place_order` |
@@ -21,7 +21,7 @@
 
 - Surrogate keys: `BIGINT UNSIGNED AUTO_INCREMENT`.
 - Codes/short labels: `VARCHAR(20)`–`VARCHAR(40)`. Names: `VARCHAR(100)`–`VARCHAR(200)`.
-- Money: `DECIMAL(12,2)` (line totals `DECIMAL(14,2)`); never FLOAT/DOUBLE. Currency is USD by convention (sample).
+- Money: `DECIMAL(12,2)` (line totals `DECIMAL(14,2)`); never FLOAT/DOUBLE. Currency is INR by convention (sample); no multi-currency support.
 - Quantities: `INT UNSIGNED` or `INT` with CHECK, depending on whether subtraction underflow matters; `inventory.quantity_on_hand` is signed `INT` so a negative value can be blocked by a CHECK and a trigger with a clear error.
 - Percentages/rates: `DECIMAL(5,2)`.
 - Timestamps: `DATETIME` (not TIMESTAMP) to avoid the 2038 range and implicit time zone conversion; defaults `CURRENT_TIMESTAMP`, `ON UPDATE CURRENT_TIMESTAMP` where the row is mutable.
@@ -54,7 +54,7 @@ Each table comment answers: what business thing is stored and why the key/delete
 
 - [ ] Number is the next free `NNN`; never reuse or edit an applied number.
 - [ ] Up script runs on a fresh database after all earlier migrations.
-- [ ] Down script reverses the up script; down scripts are not needed on a fresh install but must exist for `008` and every new migration.
+- [ ] Every migration has a down script that reverses the up script (`test.sh` tests 008 down/up on seeded data).
 - [ ] Script is idempotent where reasonable (`CREATE TABLE IF NOT EXISTS` is NOT used for schema changes after 001 except where stated; instead migrations are applied once and tracked in `schema_migrations`).
 - [ ] Applied migrations are recorded in `schema_migrations` by `scripts/migrate.sh`.
 - [ ] New/changed objects are added to `db/tests/` and `03-architecture.md`.

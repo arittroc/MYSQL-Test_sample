@@ -3,7 +3,7 @@
 The client has designs that I have not seen yet. This is the process I would follow
 to move them onto MySQL without losing her intent or breaking existing data.
 
-## 0. Before touch anything: capture the inputs
+## 0. Before touching anything: capture the inputs
 
 - Save the client's files unchanged under `docs/client/` (DDL, ER diagrams, spreadsheets, screenshots).
 - Create `rules/08-client-requirements.md` with: source, date, contact, list of files,

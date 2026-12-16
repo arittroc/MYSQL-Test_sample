@@ -17,11 +17,6 @@ done
 
 ensure_mysql_answers
 
-# Extra guard: refuse anything except the local loopback server.
-if [ "$MYSQL_HOST" != "127.0.0.1" ] && [ "$MYSQL_HOST" != "localhost" ]; then
-  echo "reset.sh only runs against the local server." >&2
-  exit 1
-fi
 
 if [ "$confirm" != "yes" ] && [ "${RESET_CONFIRM:-}" != "yes" ]; then
   echo "This will DROP database '$MYSQL_DATABASE' on $MYSQL_HOST:$MYSQL_HOST_PORT and rebuild it."

@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DB = "bmad_trading"
+DB = "bmad_trading"  # reset from MYSQL_DATABASE in main()
 
 
 def load_env() -> None:
@@ -56,7 +56,9 @@ def clean(value: str) -> str:
 
 
 def main() -> None:
+    global DB
     load_env()
+    DB = os.environ.get("MYSQL_DATABASE", "bmad_trading")
     if not os.environ.get("MYSQL_ROOT_PASSWORD"):
         raise SystemExit("MYSQL_ROOT_PASSWORD is not set (create .env from .env.example).")
 
@@ -108,18 +110,18 @@ def main() -> None:
     idx_by_table = by_table(indexes)
 
     out: list[str] = []
-    out.append("# Data dictionary — `bmad_trading`")
+    out.append(f"# Data dictionary — `{DB}`")
     out.append("")
     out.append("Generated from `information_schema` by `scripts/generate_data_dictionary.py`. Do not edit by hand;")
     out.append("regenerate after any migration with `./scripts/generate_data_dictionary.sh`.")
     out.append("")
     out.append(f"- Database: `{DB}` (MySQL 8.4 LTS, InnoDB, utf8mb4)")
-    out.append(f"- Generated: {migrations[-1][2][:10] if migrations else date.today().isoformat()} (from the latest migration run date) — see `schema_migrations` below")
+    out.append(f"- Generated: {date.today().isoformat()}")
     out.append(f"- Base tables: {len(tables)}; views: {len(views)}; routines: {len(routines)}; triggers: {len(triggers)}")
     out.append("")
     out.append("## Migration history")
     out.append("")
-    out.append("| Version | Migration | Applied at (UTC) |")
+    out.append("| Version | Migration | Applied at (server time) |")
     out.append("|---|---|---|")
     for version, name, applied_at in migrations:
         out.append(f"| {version} | `{clean(name)}` | {clean(applied_at)} |")

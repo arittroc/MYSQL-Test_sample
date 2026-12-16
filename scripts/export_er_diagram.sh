@@ -4,6 +4,7 @@
 # access; if the network is unavailable the .md file is still the source of truth.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHON="${PYTHON:-python}"
 MD="$ROOT_DIR/docs/er-diagram.md"
 SVG="$ROOT_DIR/docs/er-diagram.svg"
 ENC="$(mktemp)"

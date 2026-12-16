@@ -229,7 +229,7 @@ Determinism evidence: two runs of the generator with `--seed 424242` produced id
 ## 10. Backup, restore and CI
 
 - `scripts/backup.sh`: `mysqldump --single-transaction --routines --triggers --events --set-gtid-purged=OFF --default-character-set=utf8mb4` to `backups/bmad_trading_<timestamp>.sql` (git-ignored).
-- `scripts/restore.sh <file> [--target DB] [--yes]`: drops and recreates the target database on the local server, loads the dump, and refreshes users when the target is `bmad_trading`. Tested by `scripts/test.sh` into scratch schema `bmad_restore_test`: all base tables have equal row counts, 6 views, 2 procedures and 3 triggers are restored (4 backup/restore assertions pass).
+- `scripts/restore.sh <file> [--target DB] [--yes]`: drops and recreates the target database on the local server, loads the dump, and refreshes users when the target is `bmad_trading`. Tested by `scripts/test.sh` into scratch schema `bmad_restore_test`: all base tables have equal row counts, 6 views, 2 procedures and 3 triggers are restored (6 backup/restore assertions pass).
 - CI (`.github/workflows/ci.yml`): `ubuntu-latest`, `mysql:8.4` service container, installs Python + Faker + mysql client, runs `migrate.sh`, `seed.sh`, `test.sh`. Written but not yet executed on GitHub (no push from the build machine).
 
 ## 11. Extension recipes

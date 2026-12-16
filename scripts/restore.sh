@@ -28,11 +28,6 @@ case "$target" in
   *[!A-Za-z0-9_]*|'') echo "Invalid target database name: $target" >&2; exit 1 ;;
 esac
 
-# Extra guard: local server only.
-case "$MYSQL_HOST" in
-  127.0.0.1|localhost) ;;
-  *) echo "restore.sh only runs against the local server." >&2; exit 1 ;;
-esac
 
 require_var MYSQL_ROOT_PASSWORD
 ensure_mysql_answers

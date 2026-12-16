@@ -161,7 +161,7 @@ erDiagram
   warehouses ||--o{ inventory : "stores"
   products ||--o{ inventory : "stocked as"
   warehouses ||--o{ orders : "fulfils"
-  orders ||--|{ order_items : "contains"
+  orders ||--o{ order_items : "contains"
   products ||--o{ order_items : "ordered as"
   order_statuses ||--o{ orders : "status of"
   orders ||--o{ payments : "paid by"

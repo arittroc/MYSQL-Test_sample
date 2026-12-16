@@ -4,18 +4,18 @@ These rules apply to every AI agent and every human who changes this repository.
 
 ## Must follow
 
-- [ ] Read all files in `rules/` in order (`rules/README.md` gives the order) before you change anything.
-- [ ] Never claim work is done without evidence. Evidence = exact command + observed result.
-- [ ] Never tick a checkbox in `05-plan.md` without recording the command you ran and its result in `06-status.md`.
-- [ ] Run `./scripts/test.sh` and see it pass before every commit. Paste the pass count in the commit body or in `06-status.md`.
-- [ ] Make small commits with clear messages, one phase or one change per commit.
-- [ ] Never edit a migration that has already been applied. Add a new numbered migration with an `_down` script.
-- [ ] No destructive commands (`docker compose down -v`, `DROP DATABASE`, `DROP TABLE` outside down-scripts) except through `scripts/reset.sh`, and only against the local container (host `127.0.0.1`).
-- [ ] Never commit secrets. `.env` is git-ignored; `.env.example` holds placeholders only.
-- [ ] Never connect to a non-local database (host must be `127.0.0.1` or `localhost`).
-- [ ] Update `05-plan.md` and `06-status.md` at the end of every session, including the HANDOFF section.
-- [ ] Keep `03-architecture.md` equal to reality. If a table, view, procedure, trigger, role or script is not in the database/files, do not describe it as implemented.
-- [ ] Use synthetic data only. Never add real names, emails, companies or phone numbers.
+- Read all files in `rules/` in order (`rules/README.md` gives the order) before you change anything.
+- Never claim work is done without evidence. Evidence = exact command + observed result.
+- Never tick a checkbox in `05-plan.md` without recording the command you ran and its result in `06-status.md`.
+- Run `./scripts/test.sh` and see it pass before every commit. Paste the pass count in the commit body or in `06-status.md`.
+- Make small commits with clear messages, one phase or one change per commit.
+- Never edit a migration that has already been applied. Add a new numbered migration with an `_down` script.
+- No destructive commands (`docker compose down -v`, `DROP DATABASE`, `DROP TABLE` outside down-scripts) except through `scripts/reset.sh`, and only against the local container (host `127.0.0.1`).
+- Never commit secrets. `.env` is git-ignored; `.env.example` holds placeholders only.
+- Never connect to a non-local database (host must be `127.0.0.1` or `localhost`).
+- Update `05-plan.md` and `06-status.md` at the end of every session, including the HANDOFF section.
+- Keep `03-architecture.md` equal to reality. If a table, view, procedure, trigger, role or script is not in the database/files, do not describe it as implemented.
+- Use synthetic data only. Never add real names, emails, companies or phone numbers.
 
 ## Must not
 
